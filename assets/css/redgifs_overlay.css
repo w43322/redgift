@@ -1,67 +1,121 @@
-/* redgift WebView overlay styles & layout tweaks */
+/* redgift WebView overlay styles & scoped element hiding */
 
 body {
   padding-bottom: 24px !important;
 }
 
-/* Hide common redundant mobile app promo / cookie banners */
-.appBanner,
-.AppBanner,
-[class*="InstallBanner"],
-[class*="AppPromo"],
-[data-testid="app-banner"] {
+/* =====================================================================
+ * Group 1: Global Chrome
+ * ===================================================================== */
+
+/* Top bar: Watch Live Sex & AI Porn buttons (keep grid slot for centering) */
+html.redgift-hide-top-promo-tabs .topNav button.aTab,
+html.redgift-hide-top-promo-tabs .topNav-wrap > div:has(button.aTab),
+html.redgift-hide-top-promo-tabs [data-redgift-kind="top-promo-tab"] {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Announcement banner below search bar */
+html.redgift-hide-announcement-bar .AnnouncementBar,
+html.redgift-hide-announcement-bar [data-redgift-kind="announcement-bar"] {
   display: none !important;
 }
 
-.redgift-card-host {
-  position: relative !important;
+/* Right sticky sidebar: OnlyFans creators (keep flex width for centering) */
+html.redgift-hide-right-onlyfans .OnlyFansCreatorsSidebar,
+html.redgift-hide-right-onlyfans .right.side .skyscraper:has(.OnlyFansCreatorsSidebar),
+html.redgift-hide-right-onlyfans [data-redgift-kind="right-onlyfans"] {
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
-.redgift-overlay-actions {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 9999;
-  display: flex;
-  flex-direction: row;
-  gap: 6px;
-  pointer-events: auto;
+/* =====================================================================
+ * Group 2: Continuous Feed (.homePage, .nichePage)
+ * Note: boost & promotion modules contain normal RedGifs creator videos
+ * and are intentionally NOT hidden by external ad rules.
+ * ===================================================================== */
+
+/* External-link ad cards (e.g., Candy AI / sponsored outbound links) */
+html.redgift-hide-feed-ads :is(.homePage, .nichePage) .FeedModule[data-feed-module-type*="ad" i],
+html.redgift-hide-feed-ads :is(.homePage, .nichePage) .FeedModule[data-feed-module-type*="sponsor" i],
+html.redgift-hide-feed-ads :is(.homePage, .nichePage) [data-feed-item-id*="ad-" i],
+html.redgift-hide-feed-ads :is(.homePage, .nichePage) [data-feed-item-id*="sponsored" i],
+html.redgift-hide-feed-ads :is(.homePage, .nichePage) [data-redgift-kind="feed-ad"] {
+  display: none !important;
 }
 
-.redgift-btn {
-  appearance: none;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 999px;
-  background: rgba(18, 18, 22, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #ffffff;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-  padding: 7px 11px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+/* Trending Niches module */
+html.redgift-hide-feed-trending-niches :is(.homePage, .nichePage) .FeedModule[data-feed-module-type="trending-niches"],
+html.redgift-hide-feed-trending-niches :is(.homePage, .nichePage) [data-feed-item-id*="trending-niches"],
+html.redgift-hide-feed-trending-niches :is(.homePage, .nichePage) .FeedModule:has(.trendingNiches) {
+  display: none !important;
 }
 
-.redgift-btn:active {
-  transform: scale(0.95);
+/* Trending Creators module */
+html.redgift-hide-feed-trending-creators :is(.homePage, .nichePage) .FeedModule[data-feed-module-type="trending-creators"],
+html.redgift-hide-feed-trending-creators :is(.homePage, .nichePage) [data-feed-item-id*="trending-creators"],
+html.redgift-hide-feed-trending-creators :is(.homePage, .nichePage) .FeedModule:has(.trendingCreators) {
+  display: none !important;
 }
 
-.redgift-btn-download.is-downloaded {
-  background: rgba(34, 197, 94, 0.28);
-  border-color: rgba(74, 222, 128, 0.65);
-  color: #bbf7d0;
-  opacity: 0.88;
+/* OnlyFans creators you might enjoy module */
+html.redgift-hide-feed-onlyfans :is(.homePage, .nichePage) .FeedModule[data-feed-module-type="only-fans"],
+html.redgift-hide-feed-onlyfans :is(.homePage, .nichePage) [data-feed-item-id*="only-fans"],
+html.redgift-hide-feed-onlyfans :is(.homePage, .nichePage) .FeedModule:has(.AdCreators) {
+  display: none !important;
 }
 
-.redgift-btn-favorite.is-favorited {
-  background: rgba(244, 63, 94, 0.35);
-  border-color: rgba(251, 113, 133, 0.75);
-  color: #fecdd3;
+/* Niches you might also like (niche-explorer) module */
+html.redgift-hide-feed-niche-explorer :is(.homePage, .nichePage) .FeedModule[data-feed-module-type="niche-explorer"],
+html.redgift-hide-feed-niche-explorer :is(.homePage, .nichePage) [data-feed-item-id*="niche-explorer"],
+html.redgift-hide-feed-niche-explorer :is(.homePage, .nichePage) .FeedModule:has(.nicheExplorer) {
+  display: none !important;
+}
+
+/* Live Cam / Join Live (rgcams) module */
+html.redgift-hide-feed-live-cams :is(.homePage, .nichePage) .FeedModule[data-feed-module-type="live-cam"],
+html.redgift-hide-feed-live-cams :is(.homePage, .nichePage) [data-feed-item-id*="live-cam"],
+html.redgift-hide-feed-live-cams :is(.homePage, .nichePage) .StreamateCameraDispatcher,
+html.redgift-hide-feed-live-cams :is(.homePage, .nichePage) .sideBarItem:has(.liveAdButton),
+html.redgift-hide-feed-live-cams :is(.homePage, .nichePage) .liveAdButton,
+html.redgift-hide-feed-live-cams :is(.homePage, .nichePage) [data-redgift-kind="live-cam"] {
+  display: none !important;
+}
+
+/* =====================================================================
+ * Group 3: Paged Feed (Explore, Creator, and other per-screen feeds)
+ * ===================================================================== */
+
+/* External-link ad cards */
+html.redgift-hide-explore-ads .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) .FeedModule[data-feed-module-type*="ad" i],
+html.redgift-hide-explore-ads .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) .FeedModule[data-feed-module-type*="sponsor" i],
+html.redgift-hide-explore-ads .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) [data-feed-item-id*="ad-" i],
+html.redgift-hide-explore-ads .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) [data-feed-item-id*="sponsored" i],
+html.redgift-hide-explore-ads .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) [data-redgift-kind="feed-ad"] {
+  display: none !important;
+}
+
+/* Suggested Creators module */
+html.redgift-hide-explore-suggested-creators .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) .FeedModule[data-feed-module-type="suggested-creators"],
+html.redgift-hide-explore-suggested-creators .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) [data-feed-item-id*="suggested-creators"],
+html.redgift-hide-explore-suggested-creators .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) .FeedModule:has(.suggestedCreators) {
+  display: none !important;
+}
+
+/* OnlyFans creators you might enjoy module */
+html.redgift-hide-explore-onlyfans .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) .FeedModule[data-feed-module-type="only-fans"],
+html.redgift-hide-explore-onlyfans .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) [data-feed-item-id*="only-fans"],
+html.redgift-hide-explore-onlyfans .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) .FeedModule:has(.AdCreators) {
+  display: none !important;
+}
+
+/* Live Cam / Join Live (rgcams) module */
+html.redgift-hide-explore-live-cams .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) .FeedModule[data-feed-module-type="live-cam"],
+html.redgift-hide-explore-live-cams .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) [data-feed-item-id*="live-cam"],
+html.redgift-hide-explore-live-cams .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) .StreamateCameraDispatcher,
+html.redgift-hide-explore-live-cams .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) .sideBarItem:has(.liveAdButton),
+html.redgift-hide-explore-live-cams .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) .liveAdButton,
+html.redgift-hide-explore-live-cams .routeWrapper:not(:has(.homePage)):not(:has(.nichePage)) [data-redgift-kind="live-cam"] {
+  display: none !important;
 }

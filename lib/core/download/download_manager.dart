@@ -4,6 +4,9 @@ import 'dart:io';
 import 'package:background_downloader/background_downloader.dart';
 import 'package:drift/drift.dart';
 
+import '../network/redgifs_metadata_service.dart';
+import '../network/system_proxy.dart';
+import '../settings/app_settings.dart';
 import '../storage/app_database.dart';
 import '../storage/download_status.dart';
 import 'download_request.dart';
@@ -29,21 +32,68 @@ class DownloadManager {
   static const String downloadSubDirectory = 'redgift_videos';
 
   final AppDatabase _db;
+  final RedgifsMetadataService _metadataService = RedgifsMetadataService();
+  AppSettingsController? _settings;
   StreamSubscription<TaskUpdate>? _updatesSubscription;
   final Map<String, DownloadTask> _activeTasks = {};
   bool _initialized = false;
 
-  Future<void> initialize() async {
+  Future<void> initialize({AppSettingsController? settings}) async {
     if (_initialized) return;
     _initialized = true;
+    _settings = settings;
 
     await FileDownloader().configure(
-      globalConfig: [(Config.holdingQueue, (3, 3, 3))],
+      globalConfig: [
+        (Config.holdingQueue, (3, 3, 3)),
+        (Config.requestTimeout, const Duration(seconds: 30)),
+      ],
     );
+    await applyProxySettings(settings);
     await FileDownloader().trackTasks();
 
     _updatesSubscription = FileDownloader().updates.listen(_handleTaskUpdate);
     await FileDownloader().resumeFromBackground();
+  }
+
+  Future<ProxyEndpoint?> applyProxySettings(
+    AppSettingsController? settings,
+  ) async {
+    _settings = settings ?? _settings;
+    final mode = _settings?.proxyMode ?? ProxyMode.system;
+    ProxyEndpoint? resolved;
+
+    switch (mode) {
+      case ProxyMode.direct:
+        await FileDownloader().configure(globalConfig: [(Config.proxy, false)]);
+        return null;
+      case ProxyMode.manual:
+        final host = settings?.manualProxyHost.trim() ?? '';
+        final port = settings?.manualProxyPort ?? 0;
+        if (host.isNotEmpty && port > 0 && port <= 65535) {
+          resolved = ProxyEndpoint(host: host, port: port);
+          await FileDownloader().configure(
+            globalConfig: [(Config.proxy, (resolved.host, resolved.port))],
+          );
+        } else {
+          await FileDownloader().configure(
+            globalConfig: [(Config.proxy, false)],
+          );
+        }
+        return resolved;
+      case ProxyMode.system:
+        resolved = await SystemProxyDetector.detect();
+        if (resolved != null) {
+          await FileDownloader().configure(
+            globalConfig: [(Config.proxy, (resolved.host, resolved.port))],
+          );
+        } else {
+          await FileDownloader().configure(
+            globalConfig: [(Config.proxy, false)],
+          );
+        }
+        return resolved;
+    }
   }
 
   Future<void> dispose() async {
@@ -102,8 +152,26 @@ class DownloadManager {
         errorMessage: const Value(null),
         createdAt: Value(existing?.createdAt ?? now),
         updatedAt: Value(now),
+        mediaType: Value(request.mediaType),
+        watchUrl: Value(request.watchUrl),
+        width: Value(request.width),
+        height: Value(request.height),
+        duration: Value(request.duration),
+        hasAudio: Value(request.hasAudio),
+        creatorUsername: Value(request.creatorUsername),
+        creatorDisplayName: Value(request.creatorUsername),
+        creatorProfileUrl: Value(request.creatorProfileUrl),
+        creatorAvatarUrl: Value(request.creatorAvatarUrl),
+        creatorVerified: Value(request.creatorVerified),
+        description: Value(request.description),
+        tagsJson: Value(request.tagsJson),
+        views: Value(request.views),
+        likes: Value(request.likes),
       ),
     );
+
+    // Enrich full metadata from RedGifs v2 API in the background.
+    unawaited(refreshMetadata(request.videoId));
 
     _activeTasks[taskId] = task;
     final enqueued = await FileDownloader().enqueue(task);
@@ -124,6 +192,26 @@ class DownloadManager {
       outcome: EnqueueOutcome.enqueued,
       message: 'Added to download queue',
     );
+  }
+
+  Future<bool> refreshMetadata(String videoId) async {
+    final result = await _metadataService.fetchMetadata(
+      videoId,
+      settings: _settings,
+    );
+    if (result == null) return false;
+    if (result.isRemoteDeleted) {
+      await _db.markRemoteDeleted(videoId);
+      return true;
+    }
+    if (result.companion != null) {
+      await _db.updateMediaMetadata(
+        videoId: videoId,
+        metadata: result.companion!,
+      );
+      return true;
+    }
+    return false;
   }
 
   Future<bool> pauseDownload(DownloadRecord record) async {
@@ -256,11 +344,19 @@ class DownloadManager {
         case TaskStatus.complete:
           final filePath = await update.task.filePath();
           _activeTasks.remove(taskId);
+          int? fileSizeBytes;
+          try {
+            final f = File(filePath);
+            if (await f.exists()) {
+              fileSizeBytes = await f.length();
+            }
+          } catch (_) {}
           await _db.updateDownloadStatus(
             taskId: taskId,
             status: DownloadRecordStatus.completed,
             localFilePath: filePath,
             progress: 1.0,
+            fileSizeBytes: fileSizeBytes,
           );
           break;
         case TaskStatus.failed:
